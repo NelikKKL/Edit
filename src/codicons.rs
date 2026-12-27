@@ -38,6 +38,8 @@ pub const CASE_SENSITIVE: &str = "\u{EAB1}";
 pub const WHOLE_WORD: &str = "\u{EB7E}";
 pub const REGEX: &str = "\u{EB38}";
 pub const PLAY: &str = "\u{EB2C}";
+pub const REPLACE: &str = "\u{EB3D}";
+pub const REPLACE_ALL: &str = "\u{EB3C}";
 
 /// Registered by `with_icon_fonts` in `app/theme_fonts.rs`, under its own dedicated
 /// family so it never mixes into the regular text fallback chains.

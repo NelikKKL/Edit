@@ -51,8 +51,14 @@ impl EditApp {
                 let word_wrap = self.settings.word_wrap;
                 let dark = theme.is_dark();
                 let default_color = theme.fg;
-                let match_bg = theme.accent.gamma_multiply(0.30);
-                let current_match_bg = theme.accent.gamma_multiply(0.65);
+                // VS Code's find-match colors for its two built-in themes; the
+                // other themes follow their own accent color.
+                let other_matches = Color32::from_rgba_unmultiplied(0xea, 0x5c, 0x00, 0x55);
+                let (match_bg, current_match_bg) = match self.settings.theme {
+                    ThemeKind::Dark => (other_matches, Color32::from_rgb(0x9e, 0x6a, 0x03)),
+                    ThemeKind::Light => (other_matches, Color32::from_rgb(0xa8, 0xac, 0x94)),
+                    _ => (theme.accent.gamma_multiply(0.30), theme.accent.gamma_multiply(0.65)),
+                };
                 let extension = self.tabs[idx].extension();
                 let tab_id = self.tabs[idx].id;
                 // Drop any stale cached selection from a different tab so
@@ -78,7 +84,6 @@ impl EditApp {
 
                 let line_count = self.tabs[idx].line_count();
                 let font_id = egui::FontId::monospace(font_size);
-                let line_h = ui.text_style_height(&egui::TextStyle::Monospace).max(font_size * 1.3);
 
                 egui::ScrollArea::both()
                     .auto_shrink([false, false])
@@ -199,6 +204,17 @@ impl EditApp {
 
                             drop(layouter);
                             self.tabs[idx].highlight_cache = cache_cell.into_inner();
+
+                            // Scroll to the current find match. Its position comes
+                            // from the laid-out text, so word wrap is accounted for.
+                            if std::mem::take(&mut self.scroll_to_match) {
+                                if let Some(&(start, _)) = current_match.and_then(|i| search_ranges.get(i)) {
+                                    let chars = self.tabs[idx].content.get(..start).map_or(0, |s| s.chars().count());
+                                    let cursor = output.galley.from_ccursor(egui::text::CCursor::new(chars));
+                                    let rect = output.galley.pos_from_cursor(&cursor).translate(output.galley_pos.to_vec2());
+                                    ui.scroll_to_rect(rect, Some(Align::Center));
+                                }
+                            }
 
                             // Remember the selection while it's non-empty (see
                             // `last_selection`'s doc comment for why: the click that
@@ -341,14 +357,6 @@ impl EditApp {
                                 self.status_line_col = (line, col);
                             }
                         });
-
-                        if let Some(target_line) = self.pending_scroll_line.take() {
-                            let y = target_line as f32 * line_h;
-                            ui.scroll_to_rect(
-                                egui::Rect::from_min_size(egui::pos2(0.0, y), egui::vec2(1.0, line_h)),
-                                Some(Align::Center),
-                            );
-                        }
                     });
             });
     }
@@ -488,10 +496,6 @@ pub(super) fn line_number_gutter(ui: &mut egui::Ui, theme: &Theme, line_count: u
                 .selectable(false),
         );
     });
-}
-
-pub(super) fn line_of(text: &str, byte_offset: usize) -> usize {
-    text[..byte_offset.min(text.len())].matches('\n').count()
 }
 
 pub(super) fn line_col_of(text: &str, char_offset: usize) -> (usize, usize) {

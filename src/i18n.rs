@@ -105,10 +105,30 @@ pub fn t(lang: Lang, key: &'static str) -> &'static str {
         (En, "file_tree.no_folder") => "No folder selected",
 
         // ---- search window ----
-        (Ru, "search.case_sensitive") => "Учитывать регистр",
-        (En, "search.case_sensitive") => "Case sensitive",
-        (Ru, "search.no_matches") => "Нет совпадений",
-        (En, "search.no_matches") => "No matches",
+        (Ru, "search.find") => "Найти",
+        (En, "search.find") => "Find",
+        (Ru, "search.replace") => "Заменить",
+        (En, "search.replace") => "Replace",
+        (Ru, "search.case_sensitive") => "Учитывать регистр (Alt+C)",
+        (En, "search.case_sensitive") => "Match case (Alt+C)",
+        (Ru, "search.whole_word") => "Слово целиком (Alt+W)",
+        (En, "search.whole_word") => "Match whole word (Alt+W)",
+        (Ru, "search.regex") => "Регулярное выражение (Alt+R)",
+        (En, "search.regex") => "Use regular expression (Alt+R)",
+        (Ru, "search.no_matches") => "Нет результатов",
+        (En, "search.no_matches") => "No results",
+        (Ru, "search.previous") => "Предыдущее совпадение (Shift+Enter)",
+        (En, "search.previous") => "Previous match (Shift+Enter)",
+        (Ru, "search.next") => "Следующее совпадение (Enter)",
+        (En, "search.next") => "Next match (Enter)",
+        (Ru, "search.close") => "Закрыть (Esc)",
+        (En, "search.close") => "Close (Esc)",
+        (Ru, "search.toggle_replace") => "Замена (Ctrl+H)",
+        (En, "search.toggle_replace") => "Toggle replace (Ctrl+H)",
+        (Ru, "search.replace_one") => "Заменить (Enter)",
+        (En, "search.replace_one") => "Replace (Enter)",
+        (Ru, "search.replace_all") => "Заменить все (Ctrl+Alt+Enter)",
+        (En, "search.replace_all") => "Replace all (Ctrl+Alt+Enter)",
 
         // ---- common ----
         (Ru, "common.close") => "Закрыть",
@@ -268,6 +288,20 @@ pub fn t(lang: Lang, key: &'static str) -> &'static str {
 // ---- strings that need runtime-formatted arguments (line/column, error
 // details, file names, ...) — kept as small functions rather than crammed
 // into `t`, since that only returns `&'static str`.
+
+pub fn match_count(lang: Lang, current: usize, total: usize) -> String {
+    match lang {
+        Lang::Ru => format!("{current} из {total}"),
+        Lang::En => format!("{current} of {total}"),
+    }
+}
+
+pub fn replaced_count(lang: Lang, count: usize) -> String {
+    match lang {
+        Lang::Ru => format!("Заменено: {count}"),
+        Lang::En => format!("Replaced: {count}"),
+    }
+}
 
 pub fn open_file_error(lang: Lang, e: &str) -> String {
     match lang {

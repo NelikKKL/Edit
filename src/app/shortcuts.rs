@@ -14,6 +14,11 @@ impl EditApp {
                 .get(self.active_terminal)
                 .is_some_and(|t| ctx.memory(|m| m.has_focus(t.input_id())));
 
+        // These need `ctx` themselves, so they run after `input_mut` returns
+        // (calling back into `ctx` from inside it would deadlock).
+        let mut close_find = false;
+        let mut replace_all = false;
+
         ctx.input_mut(|i| {
             if i.consume_key(Modifiers::CTRL, Key::O) {
                 self.open_file_dialog();
@@ -36,6 +41,33 @@ impl EditApp {
             if i.consume_key(Modifiers::CTRL, Key::F) {
                 self.try_open_search();
             }
+            if !terminal_focused && i.consume_key(Modifiers::CTRL, Key::H) {
+                self.try_open_search();
+                self.search.show_replace = true;
+            }
+            // Shift+F3 first: a plain F3 pattern would also match it.
+            if i.consume_key(Modifiers::SHIFT, Key::F3) {
+                self.find_next_or_open(-1);
+            }
+            if i.consume_key(Modifiers::NONE, Key::F3) {
+                self.find_next_or_open(1);
+            }
+            if self.search.open && !terminal_focused {
+                let case = i.consume_key(Modifiers::ALT, Key::C);
+                let word = i.consume_key(Modifiers::ALT, Key::W);
+                let regex = i.consume_key(Modifiers::ALT, Key::R);
+                if case || word || regex {
+                    self.search.match_case ^= case;
+                    self.search.whole_word ^= word;
+                    self.search.use_regex ^= regex;
+                    // Don't let the letter also get typed into the input.
+                    i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+                    self.select_match_near_cursor();
+                }
+                if self.search.show_replace && i.consume_key(Modifiers::CTRL | Modifiers::ALT, Key::Enter) {
+                    replace_all = true;
+                }
+            }
             if i.consume_key(Modifiers::CTRL, Key::Comma) {
                 self.open_settings_tab();
             }
@@ -46,9 +78,16 @@ impl EditApp {
                 self.fullscreen = !self.fullscreen;
             }
             if i.consume_key(Modifiers::NONE, Key::Escape) && self.search.open {
-                self.search.close();
+                close_find = true;
             }
         });
+
+        if replace_all {
+            self.replace_all_matches(ctx);
+        }
+        if close_find {
+            self.close_search(ctx);
+        }
     }
 
     /// Lets the user resize the (undecorated) main window by dragging its

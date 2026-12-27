@@ -87,7 +87,7 @@ pub struct EditApp {
     /// highlight overlay and the search popup can share one computation per
     /// frame instead of each re-scanning (and, for case-insensitive
     /// search, re-allocating a whole lowercased copy of) the buffer.
-    search_cache_key: Option<(usize, u64, String, bool)>,
+    search_cache_key: Option<(egui::Id, u64, usize, String, [bool; 3])>,
     search_cache_ranges: Vec<(usize, usize)>,
     /// `line_col_of` walks the buffer from byte 0 up to the cursor, so for
     /// a big file it's not something we want to redo on every idle frame
@@ -127,7 +127,8 @@ pub struct EditApp {
     settings_cat: SettingsCat,
     css_status: Option<String>,
 
-    pending_scroll_line: Option<usize>,
+    /// Set when the current find match changes; the editor scrolls to it.
+    scroll_to_match: bool,
     status_line_col: (usize, usize),
     status_message: Option<String>,
 
@@ -180,7 +181,7 @@ impl EditApp {
             settings_search: String::new(),
             settings_cat: SettingsCat::Common,
             css_status: None,
-            pending_scroll_line: None,
+            scroll_to_match: false,
             status_line_col: (1, 1),
             status_message: None,
             close_confirm: None,
@@ -230,8 +231,11 @@ impl eframe::App for EditApp {
         self.sidebar(ctx);
         self.tab_bar(ctx);
         self.terminal_panel(ctx);
+        // Before the editor, so a changed query or a replacement is already
+        // visible in the text drawn this same frame.
+        let editor_area = ctx.available_rect();
+        self.find_widget(ctx, editor_area);
         self.editor(ctx);
-        self.search_window(ctx);
         self.close_confirm_modal(ctx);
     }
 }

@@ -72,7 +72,9 @@ impl EditApp {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
                 }
 
-                ui.horizontal(|ui| {
+                // `horizontal_centered` takes the whole 34px of the bar, so the
+                // name and menus sit on its middle line rather than at the top.
+                ui.horizontal_centered(|ui| {
                     ui.add_space(12.0);
                     ui.label(RichText::new("edit").color(self.theme.titlebar_fg).strong());
                     ui.add_space(6.0);
